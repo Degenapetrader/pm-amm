@@ -29,6 +29,8 @@ def check(name: str, got: float, expected: float, tol: float = 1e-10):
     else:
         FAIL += 1
         print(f"  FAIL {name}: got={got:.15f}, expected={expected:.15f}, err={err:.2e}")
+        if __name__ != '__main__':
+            raise AssertionError(name)
 
 
 def check_near_zero(name: str, got: float, tol: float = 1e-10):

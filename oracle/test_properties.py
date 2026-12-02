@@ -21,6 +21,7 @@ from pm_amm_math import (
 
 PASS = 0
 FAIL = 0
+random.seed(42)
 
 
 def check(name, condition, msg=""):
@@ -30,6 +31,8 @@ def check(name, condition, msg=""):
     else:
         FAIL += 1
         print(f"  FAIL {name}: {msg}")
+        if __name__ != '__main__':
+            raise AssertionError(name)
 
 
 # =============================================================================
@@ -327,7 +330,6 @@ def test_f_stress():
 # Main
 # =============================================================================
 if __name__ == '__main__':
-    random.seed(42)
     np.random.seed(42)
 
     print("=== pm-AMM Property + Robustness Tests ===\n")
