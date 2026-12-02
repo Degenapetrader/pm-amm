@@ -639,8 +639,8 @@ impl CommitmentVaultGroup {
     /// real-world USDC supply).
     pub fn total(&self) -> u64 {
         let mut sum: u64 = 0;
-        for i in 0..self.leg_count as usize {
-            sum = sum.saturating_add(self.leg_totals[i]);
+        for &leg_total in &self.leg_totals[..self.leg_count as usize] {
+            sum = sum.saturating_add(leg_total);
         }
         sum
     }
