@@ -88,6 +88,7 @@ pub fn handler(ctx: Context<DepositLiquidity>, amount: u64) -> Result<()> {
             market.set_reserve_yes_fixed(x);
             market.set_reserve_no_fixed(y);
             market.set_total_lp_shares_fixed(amount_fixed);
+            market.last_accrual_ts = now;
         } else {
             // Follow-up deposit: keep the current price, and add backing for
             // `amount` USDC at the worst-case side (fix #1). L_0 is linear in the

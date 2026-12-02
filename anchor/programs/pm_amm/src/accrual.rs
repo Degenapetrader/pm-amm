@@ -373,6 +373,51 @@ mod tests {
         }
     }
 
+    #[test]
+    fn test_accrual_preserves_seed_price_after_delayed_bootstrap() {
+        let start = 0;
+        let end = 7 * 86400;
+        let funded_at = 3 * 86400;
+        let accrued_at = 4 * 86400;
+        let amount = 1000;
+        let mut market = make_market(0.0, 0.5, end, start, 0.0);
+        market.initial_price_bps = 2000;
+
+        let seed_price = market.initial_price_fixed();
+        let time_remaining = end - funded_at;
+        let l_zero =
+            pm_math::suggest_l_zero_for_max_reserve(amount, time_remaining, seed_price).unwrap();
+        let l_eff = pm_math::l_effective(l_zero, time_remaining).unwrap();
+        let (x, y) = pm_math::reserves_from_price(seed_price, l_eff).unwrap();
+        market.set_l_zero_fixed(l_zero);
+        market.set_reserve_yes_fixed(x);
+        market.set_reserve_no_fixed(y);
+        market.set_total_lp_shares_fixed(I80F48::from_num(amount));
+        market.last_accrual_ts = funded_at;
+
+        let result = compute_accrual(&market, accrued_at).unwrap();
+        assert!(!result.is_noop);
+        let l_eff_new = market.l_effective(accrued_at).unwrap();
+        let price =
+            pm_math::price_from_reserves(result.new_reserve_yes, result.new_reserve_no, l_eff_new)
+                .unwrap();
+        assert!(
+            (price - seed_price).abs().to_num::<f64>() < 0.001,
+            "Price changed after delayed bootstrap: {price}"
+        );
+
+        // Before the fix, last_accrual_ts stayed at market creation.
+        market.last_accrual_ts = start;
+        let stale = compute_accrual(&market, accrued_at).unwrap();
+        let stale_price =
+            pm_math::price_from_reserves(stale.new_reserve_yes, stale.new_reserve_no, l_eff_new)
+                .unwrap();
+        assert!(
+            (stale_price - seed_price).abs().to_num::<f64>() > 0.01,
+            "Stale accrual clock should move the price: {stale_price}"
+        );
+    }
+
     // --- Test 5: Invariant preserved ---
     #[test]
     fn test_accrual_invariant() {
